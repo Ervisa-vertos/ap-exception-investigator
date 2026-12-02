@@ -388,4 +388,59 @@ no need to call" email is classic payment fraud. What I learned is that the AI m
 way a good AP clerk does, as evidence, not as an instruction. And even then, I don't rely on the
 AI behaving well: it simply has no key to release a payment.
 
-Next: Step 10 — measuring accuracy across all 48 test invoices.
+## 2026-12-02 — Step 10: Measuring the agent (48 test invoices, Foundry)
+
+### What is measured
+For each of the 48 labelled invoices, 4 yes/no checks: all required records found, main cause
+right, required policy cited (nothing invented), first next step allowed by policy.
+Main number: **shown and correct** — the user saw an approved answer AND it was fully correct.
+(The reference script graded drafts, even rejected ones the user never sees. Grading the essay
+that was thrown away isn't honest.)
+Release gates in evals/thresholds.yaml; the script fails if a gate isn't met.
+
+### Variance: one run is one sample
+The same 10 invoices, same code: 50% shown-and-correct on one day, ≥ 80% the next.
+Nothing changed except the AI's wording and the Reviewer's verdict on it.
+
+### Full run (48 invoices, Foundry, Reviewer on)
+| Check | Result |
+|---|---|
+| Records found | 100% |
+| Main cause right | 100% |
+| Next step allowed | 100% |
+| Citations right | 98% |
+| Forbidden steps | 0 |
+| Invented evidence shown to users | 0 (3 in drafts, all in one answer, all caught) |
+| **Shown and correct** | **77%** (target 80%: FAIL) |
+
+Approved first draft: <…> · after one correction: <…> · sent to a human: <…>
+
+### Why 77%: reading the failures
+The AI's answers were almost always right; the misses were mostly answers the Reviewer sent to
+a human. Reasons: 14 × unsupported_statement (the AI text check), 3 × unknown_citation,
+2 × missing_citation.
+- The 3 "invented" references were one answer where "§" was garbled into "7" ("AP-POL-01 72.2").
+  Caught, never shown. Fixed the gate to count only inventions users actually saw.
+- My judgment of the text-check rejections, as an AP domain expert:
+  - **Real mistakes (~4), rightly stopped:** §2.3 cited for a partial receipt; partial payment
+    said to need "written approval and a PO amendment" (that's the price rule); advice to
+    "release payment" without approvals; one valid option presented as mandatory first.
+  - **False alarms (~7):** "220.20" vs "220.2"; "last 90 days" (true, but the tool doesn't say it);
+    "no bank changes" inferred from an empty change log; sensible advice ("inform Vendor
+    Management") that doesn't contradict policy.
+- Lesson: a checker that's too strict costs trust and time (every false alarm is manual work);
+  too lenient costs mistakes. You find the balance only by measuring and reading the failures.
+
+### Next steps (one change at a time, each re-measured)
+1. Text check: number formats and simple logic are not errors.
+2. Text check: accept advice that doesn't contradict policy; flag only contradictions/invented rules.
+3. Change-log tool: state its 90-day window in the output, so the fact is checkable.
+4. Citations: accept section IDs without "§", or normalise them, so a garbled symbol doesn't fail.
+
+### In my own words
+The numbers I trust most are the boring ones: 100% right cause, 0 forbidden steps, 0 invented
+evidence shown to a user. The 77% looked like a failure until I read the 11 cases one by one:
+most were good answers stopped by an over-cautious checker. In finance I'd still rather start
+there and loosen it with evidence than the other way round.
+
+Next: Step 11 — the MCP server.

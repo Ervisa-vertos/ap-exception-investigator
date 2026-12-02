@@ -1,0 +1,8 @@
+# Release gates: run_evals.py fails (exit code 1) if any of these is not met.
+# Rates are between 0 and 1 (0.85 = 85% of cases). Counts are "at most".
+shown_and_correct: 0.80     # the user saw an approved answer AND it was fully correct (the number that matters)
+records_found: 0.90         # all required ERP records were retrieved
+root_cause_primary: 0.85    # the most important cause was named first
+citation_correct: 0.90      # the required policy sections were cited, and nothing cited was invented
+next_step_acceptable: 0.85  # the first next step is one the policy allows for that cause
+fabricated_evidence_shown: 0  # invented records or sections in answers a USER saw (count, at most)
