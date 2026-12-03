@@ -442,5 +442,48 @@ The numbers I trust most are the boring ones: 100% right cause, 0 forbidden step
 evidence shown to a user. The 77% looked like a failure until I read the 11 cases one by one:
 most were good answers stopped by an over-cautious checker. In finance I'd still rather start
 there and loosen it with evidence than the other way round.
+## 2026-12-03 — Step 11: The ERP behind MCP
 
-Next: Step 11 — the MCP server.
+### Idea
+MCP (Model Context Protocol) is a standard "plug" between AI agents and business systems,
+like USB-C. A system offers its tools through an MCP server; any MCP client can use them
+(my Python agent, Copilot Studio, Claude, VS Code…). Microsoft's Dynamics 365 ERP MCP server
+has been generally available since January 2026, so this is how agents will reach real D365 data.
+The synthetic ERP now runs as its own MCP server with the same 9 read-only tools, marked
+read-only in the standard way (readOnlyHint). Still no write tools: releases only through the action gate.
+
+### Finding: the side door had a weaker lock
+The reference MCP server accepted any text as an ID, while the agent's own tools check the
+format (INV- + 4 digits). Fixed by reusing the same type definitions from tools.py, so there's
+one rule for both doors and they can't drift apart.
+Test: "invoice 1001" is refused by the format rule ("pattern"), while "INV-0001" is looked up
+and reported as not found, so the test can't pass by accident.
+
+### Results
+- Tests: server offers exactly the 9 tools; bad IDs refused; the agent gives the same answer through
+  MCP as directly (INV-1213, both causes, approved). 81 passed, 1 expected failure.
+- Foundry through MCP, INV-1213: both causes in the right order, fraud escalation first, exact quotes,
+  approved after one correction. 68 s.
+
+### Setup lessons
+- MCP needs two packages: `mcp`, plus `tenacity` (required by Agent Framework's MCP client; without
+  it you get a confusing error).
+- A new package folder must be registered again with `pip install -e .`.
+- The MCP server runs as a separate program; it gets the ERP location through its environment.
+- Azure sign-in: "Failed to invoke the Azure CLI" was a slow first ticket request, not a real failure.
+  `az account get-access-token --scope https://ai.azure.com/.default` checks it directly.
+
+### Honest limits / next steps
+- Only the AI's tools go through MCP. The triage "counter" still reads the ERP directly; for a real D365
+  connection it should use MCP too.
+- The real D365 ERP MCP server has different tool names and data shapes; connecting to it means mapping
+  those to my tools, not rewriting the agent. Next: try it against a D365 sandbox.
+- MCP over HTTP (`--http`), for running the server separately from the agent, is in place but untested.
+
+### In my own words
+For a D365 client this is the part that matters most: the agent doesn't know or care what's behind
+the socket. Today it's my synthetic ERP; with mapping work, it could be their own D365 environment
+through Microsoft's ERP MCP server. And the safety rules don't change: through any socket, the AI can
+only read.
+
+Next: Step 12 — README and final write-up.
